@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>בוט העברית החכם 🦉</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFF8EE;
+    --primary: #FF6B35;
+    --secondary: #4ECDC4;
+    --accent: #FFE66D;
+    --dark: #2C3E50;
+    --light: #ffffff;
+    --bubble-user: #FF6B35;
+    --bubble-bot: #ffffff;
+    --shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Heebo', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    background-image: radial-gradient(circle at 20% 20%, #FFE66D33 0%, transparent 50%),
+                      radial-gradient(circle at 80% 80%, #4ECDC433 0%, transparent 50%);
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-shadow: 3px 3px 0 #FFE66D;
+  }
+
+  .header p {
+    color: var(--dark);
+    font-size: 1rem;
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+
+  .topic-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+
+  .topic-btn {
+    padding: 8px 18px;
+    border-radius: 50px;
+    border: none;
+    font-family: 'Heebo', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+  }
+
+  .topic-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 rgba(0,0,0,0.15); }
+  .topic-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,0.15); }
+  .topic-btn.active { outline: 3px solid var(--dark); }
+
+  .t1 { background: #FF6B35; color: white; }
+  .t2 { background: #4ECDC4; color: white; }
+  .t3 { background: #FFE66D; color: var(--dark); }
+  .t4 { background: #A29BFE; color: white; }
+  .t5 { background: #FD79A8; color: white; }
+
+  .chat-box {
+    width: 100%;
+    max-width: 680px;
+    background: white;
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    height: 420px;
+    overflow: hidden;
+    border: 2px solid #eee;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-track { background: #f1f1f1; }
+  .messages::-webkit-scrollbar-thumb { background: #ccc; border-radius: 10px; }
+
+  .msg {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.bot { flex-direction: row; }
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+
+  .bubble {
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    font-size: 1rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .msg.bot .bubble {
+    background: #F0F4FF;
+    color: var(--dark);
+    border-bottom-right-radius: 4px;
+    border: 1.5px solid #e0e8ff;
+  }
+
+  .msg.user .bubble {
+    background: var(--primary);
+    color: white;
+    border-bottom-left-radius: 4px;
+  }
+
+  .typing {
+    display: flex;
+    gap: 5px;
+    padding: 12px 16px;
+    background: #F0F4FF;
+    border-radius: 18px;
+    border-bottom-right-radius: 4px;
+    width: fit-content;
+    border: 1.5px solid #e0e8ff;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    background: var(--secondary);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%,80%,100% { transform: translateY(0); }
+    40% { transform: translateY(-8px); }
+  }
+
+  .input-area {
+    display: flex;
+    gap: 10px;
+    padding: 14px 16px;
+    border-top: 2px solid #f0f0f0;
+    background: white;
+  }
+
+  .input-area input {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 50px;
+    border: 2px solid #e0e0e0;
+    font-family: 'Heebo', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    direction: rtl;
+    transition: border-color 0.2s;
+  }
+
+  .input-area input:focus { border-color: var(--primary); }
+
+  .send-btn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: none;
+    background: var(--primary);
+    color: white;
+    font-size: 1.4rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s, background 0.2s;
+    box-shadow: 0 3px 0 #c0392b;
+  }
+
+  .send-btn:hover { background: #e05a28; transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; }
+
+  .quick-btns {
+    display: flex;
+    gap: 8px;
+    padding: 0 16px 12px;
+    flex-wrap: wrap;
+    background: white;
+  }
+
+  .quick-btn {
+    padding: 6px 14px;
+    border-radius: 50px;
+    border: 2px solid var(--secondary);
+    background: white;
+    color: var(--secondary);
+    font-family: 'Heebo', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .quick-btn:hover { background: var(--secondary); color: white; }
+
+  @media (max-width: 500px) {
+    .header h1 { font-size: 1.5rem; }
+    .chat-box { height: 380px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🦉 בוט העברית החכם</h1>
+  <p>כיתות ג׳–ד׳ | תרגול אישי עם משוב חכם</p>
+</div>
+
+<div class="topic-bar">
+  <button class="topic-btn t1 active" onclick="setTopic('כתיב וניקוד')">✏️ כתיב</button>
+  <button class="topic-btn t2" onclick="setTopic('דקדוק וזמנים')">📖 דקדוק</button>
+  <button class="topic-btn t3" onclick="setTopic('פיענוח מילים וצירופים')">🔤 מילים</button>
+  <button class="topic-btn t4" onclick="setTopic('הבנת הנקרא')">📚 הבנת הנקרא</button>
+  <button class="topic-btn t5" onclick="setTopic('פסוקיות ומשפטים')">✍️ משפטים</button>
+</div>
+
+<div class="chat-box">
+  <div class="messages" id="messages"></div>
+  <div class="quick-btns" id="quickBtns">
+    <button class="quick-btn" onclick="sendQuick('שאל אותי שאלה')">🎯 שאל אותי שאלה</button>
+    <button class="quick-btn" onclick="sendQuick('תסביר לי את הנושא')">💡 הסבר</button>
+    <button class="quick-btn" onclick="sendQuick('תן לי דוגמה')">✨ דוגמה</button>
+  </div>
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder="כתוב כאן..." onkeydown="if(event.key==='Enter') sendMsg()" />
+    <button class="send-btn" id="sendBtn" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<script>
+const API_URL = "https://api.anthropic.com/v1/messages";
+let currentTopic = "כתיב וניקוד";
+let history = [];
+let isLoading = false;
+
+function buildSystem() {
+  return `אתה בוט לימודי חכם ומעודד לתלמידי כיתות ג׳–ד׳ בנושא עברית.
+הנושא הנוכחי: ${currentTopic}.
+חוקים:
+- דבר בעברית פשוטה, ברורה וידידותית לגיל 8–10.
+- תרגל את התלמיד: שאל שאלות, תן תרגילים קצרים.
+- לאחר כל תשובה של התלמיד – תן משוב: אם צודק, שבח ✅; אם טועה, הסבר בעדינות ❌ ותיקן.
+- אל תכתוב תשובות ארוכות מדי.
+- השתמש לפעמים באמוג׳י כדי שזה יהיה כיפי.
+- עודד תמיד, גם כשיש טעות.
+- הנושא של השיחה הוא תמיד "${currentTopic}" – אל תצא ממנו.`;
+}
+
+async function sendMsg() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  input.value = '';
+  addBubble('user', text);
+  history.push({ role: 'user', content: text });
+  await callAPI();
+}
+
+function sendQuick(text) {
+  document.getElementById('userInput').value = text;
+  sendMsg();
+}
+
+function setTopic(topic) {
+  currentTopic = topic;
+  history = [];
+  document.querySelectorAll('.topic-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  clearMessages();
+  addBubble('bot', `החלפנו נושא ל: **${topic}** 🎉\nבוא נתחיל! כתוב "שאל אותי שאלה" או שאל אותי כל דבר.`);
+}
+
+function clearMessages() {
+  document.getElementById('messages').innerHTML = '';
+}
+
+function addBubble(role, text) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const avatar = role === 'bot' ? '<div class="avatar">🦉</div>' : '';
+  div.innerHTML = `${role === 'bot' ? avatar : ''}<div class="bubble">${formatText(text)}</div>${role === 'user' ? '<div class="avatar" style="background:#FF6B35">😊</div>' : ''}`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function formatText(t) {
+  return t.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot'; div.id = 'typing';
+  div.innerHTML = `<div class="avatar">🦉</div><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+async function callAPI() {
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+  showTyping();
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: buildSystem(),
+        messages: history
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'מצטער, לא הצלחתי להתחבר. נסה שוב!';
+    removeTyping();
+    addBubble('bot', reply);
+    history.push({ role: 'assistant', content: reply });
+  } catch (e) {
+    removeTyping();
+    addBubble('bot', 'אופס! הייתה בעיה בחיבור. נסה שוב 🔄');
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+// Welcome message
+window.onload = () => {
+  addBubble('bot', `שלום! 👋 אני הבוט החכם שלך לעברית!\n\nאנחנו מתחילים עם נושא **כתיב וניקוד**.\nאפשר לבחור נושא אחר למעלה 👆\n\nכתוב "שאל אותי שאלה" כדי להתחיל לתרגל! 🎯`);
+};
+</script>
+</body>
+</html>
